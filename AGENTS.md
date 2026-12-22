@@ -32,5 +32,6 @@ State, plan and decisions: [docs/STATUS.md](docs/STATUS.md). Read it first.
 
 ## Approval in this project
 
-Only with the owner's explicit "да": creating the GitHub repository, its visibility,
-any push, release or publication.
+The repository is private. Only with the owner's explicit "да": any push, making the
+repository public, a release or other publication, and adding CI (it spends the account's
+shared Actions minutes).

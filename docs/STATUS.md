@@ -4,7 +4,11 @@ Updated: 2026-12-22, Claude
 
 ## Goal
 
-First version: done locally on 2026-12-22 (plan steps 1-6). Nothing is on GitHub.
+First version: done on 2026-12-22 (plan steps 1-6). Waiting for the owner's opinion of
+the art and the tray icon; nothing new starts before that.
+
+Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
+private, created on 2026-12-22. No CI, no release.
 
 ## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen at 200%)
 
@@ -123,6 +127,8 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Decisions
 
+- 2026-12-22 - the repository is private and has no CI - private repositories spend the
+  account's shared Actions minutes; run `scripts/ci.sh` locally instead.
 - 2026-12-22 - option B is dropped - A looks right on a real cursor, and B's only failure
   mode is a user left without a cursor.
 - 2026-12-22 - the shown cursor size is computed as `CursorBaseSize * dpi / 96` -
@@ -139,13 +145,13 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 1. The owner looks at the art and tries the program and its tray icon.
 2. Live checks that need the owner: 125% and 150% scale, a second monitor, a fullscreen game.
-3. If the owner wants it: GitHub repository (visibility is their choice), CI, release.
+3. If the owner wants it: make the repository public, then CI and a release.
 
 ## Open questions
 
 - Is a second monitor available for the live check?
 - May the screen scale be changed for a few minutes for the check?
-- GitHub: create a repository, public or private?
+- When, if ever, should the repository become public?
 
 ## Gotchas
 
