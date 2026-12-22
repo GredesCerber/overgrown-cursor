@@ -4,8 +4,8 @@ Updated: 2026-12-22, Claude
 
 ## Goal
 
-First version: done on 2026-12-22 (plan steps 1-6). The owner likes the art; the tray
-icon still needs a real click from them. Nothing new starts before that.
+First version: done on 2026-12-22 (plan steps 1-6). The owner likes the art and
+wants everything finished first, then the repository public and a release.
 
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
 private, created on 2026-12-22. No CI, no release.
@@ -22,7 +22,7 @@ private, created on 2026-12-22. No CI, no release.
 | CPU, resting | bare about 0.05 s, overgrown 0.21-0.23 s per 10 minutes (extrapolated from windows of 8-12 s) |
 | CPU, active | whole growth 0.025 s, one shedding 0.02-0.09 s |
 | Memory | 1.7 MB private bare, 2.4 MB overgrown |
-| Tray menu | pause, resume, saved delay and exit work (driven by keys sent to the menu; nobody has clicked the icon yet) |
+| Tray menu | pause, resume, saved delay and exit work; a real mouse click on the icon opens the menu, also from the overflow area and an auto-hidden taskbar |
 | Cursor changes under a resting mouse | follows a new shape, hides around a transparent one |
 | Size and place on the cursor | checked on a screen capture: a 64 px bitmap is shown at 128 px here |
 
@@ -145,9 +145,10 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. The owner clicks the tray icon and checks that the menu opens.
-2. Live checks that need the owner: 125% and 150% scale, a second monitor, a fullscreen game.
-3. If the owner wants it: make the repository public, then CI and a release.
+1. Full `live_check` on the build with the program icon (needs no other copy running).
+2. Live checks that need the owner's yes or hardware: 125% and 150% scale, a second monitor,
+   a fullscreen game.
+3. The owner makes the repository public; then a release with the `.exe`, and CI.
 
 ## Open questions
 
@@ -159,4 +160,6 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 - Screen captures through ffmpeg `ddagrab` include the cursor but draw a white box behind it.
 - `live_check` needs an untouched mouse and no running copy of the program.
-- The `.exe` has no icon of its own yet; the tray icon is drawn in code.
+- A running copy locks `target/release/overgrown-cursor.exe`: build with another
+  `CARGO_TARGET_DIR` instead of closing the owner's copy.
+- `assets/icon.ico` is made by `examples/gallery.rs` from the art in `src/render.rs`.

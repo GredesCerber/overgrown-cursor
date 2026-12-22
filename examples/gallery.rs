@@ -2,7 +2,7 @@
 //! Usage: cargo run --example gallery -- <output folder>
 
 use overgrown_cursor::growth::{Plan, SHED_SECONDS, Shed};
-use overgrown_cursor::render::{ARROW, Canvas, Layout, colors, sample_arrow};
+use overgrown_cursor::render::{ARROW, Canvas, Layout, colors, icon_pixels, sample_arrow};
 use std::{env, fs, fs::File, path::Path};
 
 const BACKGROUND: u32 = 0x20262E;
@@ -87,6 +87,42 @@ fn main() {
     let sheet = folder.join("sheet.png");
     stages(&sheet, 3, &[1, 2, 3, 4], &[BACKGROUND, 0xF5F5F5]);
     animation(&folder.join("overgrown.gif"), 7);
+    fs::write(
+        folder.join("icon.ico"),
+        icon_file(&[16, 24, 32, 48, 64, 256]),
+    )
+    .unwrap();
+}
+
+/// An `.ico` file whose images are PNG.
+fn icon_file(sizes: &[u32]) -> Vec<u8> {
+    let images: Vec<Vec<u8>> = sizes
+        .iter()
+        .map(|&size| {
+            let mut file = Vec::new();
+            let mut encoder = png::Encoder::new(&mut file, size, size);
+            encoder.set_color(png::ColorType::Rgba);
+            let mut writer = encoder.write_header().unwrap();
+            let rgba: Vec<u8> = icon_pixels(size as i32)
+                .iter()
+                .flat_map(|p| [(p >> 16) as u8, (p >> 8) as u8, *p as u8, (p >> 24) as u8])
+                .collect();
+            writer.write_image_data(&rgba).unwrap();
+            writer.finish().unwrap();
+            file
+        })
+        .collect();
+    let mut icon = vec![0, 0, 1, 0, sizes.len() as u8, 0];
+    let mut offset = 6 + 16 * sizes.len() as u32;
+    for (&size, image) in sizes.iter().zip(&images) {
+        // 256 is written as 0; one plane, 32 bits per pixel.
+        icon.extend([size as u8, size as u8, 0, 0, 1, 0, 32, 0]);
+        icon.extend((image.len() as u32).to_le_bytes());
+        icon.extend(offset.to_le_bytes());
+        offset += image.len() as u32;
+    }
+    icon.extend(images.concat());
+    icon
 }
 
 fn stages(path: &Path, cell: i32, seeds: &[u64], backgrounds: &[u32]) {

@@ -161,6 +161,44 @@ pub const ARROW: [&str; 19] = [
     ".......##...",
 ];
 
+/// The program's icon. `#` outline, `o` fill, `l` `g` `d` light, mid and dark moss, `w` web.
+const ICON: [&str; 16] = [
+    "...ll....w..w..w",
+    "..lgg#...w.w..w.",
+    "..gg##l..ww.w...",
+    "..gg#o#lwwww....",
+    "..gd#oo#gw..w...",
+    ".lgg#ooo#gwww...",
+    ".ggd#oooo#g..w..",
+    ".gdg#ooooo#l....",
+    ".gg.#oooooo#g...",
+    "..g.#ooooooo#l..",
+    "..d.#oooo####gg.",
+    "....#oo#oo#gddg.",
+    "..g.#o#g#oo#g.d.",
+    "..d.##gd#oo#g...",
+    "....#.d.g##gd.g.",
+    "......d..dd.d...",
+];
+
+/// The icon at `size` x `size` pixels, straight alpha `0xAARRGGBB`.
+pub fn icon_pixels(size: i32) -> Vec<u32> {
+    (0..size * size)
+        .map(|i| {
+            let (x, y) = (i % size * 16 / size, i / size * 16 / size);
+            match ICON[y as usize].as_bytes()[x as usize] {
+                b'#' => 0xFF101010,
+                b'o' => 0xFFFFFFFF,
+                b'l' => 0xFFA6CF4F,
+                b'g' => 0xFF6A9E35,
+                b'd' => 0xFF3F7030,
+                b'w' => 0xFFA9AFB8,
+                _ => 0,
+            }
+        })
+        .collect()
+}
+
 pub fn sample_arrow() -> Mask {
     Mask::from_fn(32, 32, |x, y| {
         ARROW

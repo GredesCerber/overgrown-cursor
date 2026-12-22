@@ -1,5 +1,6 @@
 //! Checks the real program on the real screen in about a minute. Do not touch the mouse.
 //! Usage: cargo run --release --example live_check -- <overgrown-cursor.exe> [seconds]
+//! With `--tray` instead of the path it only clicks the icon of the copy now running.
 //!
 //! It opens small windows of its own, clicks only inside them, moves the cursor by a few
 //! dozen pixels and puts it back.
@@ -27,6 +28,7 @@ mod check {
     use windows_sys::Win32::System::WindowsProgramming::QueryProcessCycleTime;
     use windows_sys::Win32::UI::HiDpi::*;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+    use windows_sys::Win32::UI::Shell::{NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect};
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
     static CLICKS: AtomicU32 = AtomicU32::new(0);
@@ -220,9 +222,77 @@ mod check {
         );
     }
 
+    fn click(at: (i32, i32)) {
+        unsafe { SetCursorPos(at.0, at.1) };
+        pump(Duration::from_millis(300));
+        mouse(0, 0, MOUSEEVENTF_LEFTDOWN);
+        mouse(0, 0, MOUSEEVENTF_LEFTUP);
+        pump(Duration::from_millis(900));
+    }
+
+    fn icon_centre(control: HWND) -> Option<(i32, i32)> {
+        unsafe {
+            let mut id: NOTIFYICONIDENTIFIER = zeroed();
+            id.cbSize = size_of::<NOTIFYICONIDENTIFIER>() as u32;
+            id.hWnd = control;
+            id.uID = 1;
+            let mut r: RECT = zeroed();
+            (Shell_NotifyIconGetRect(&id, &mut r) == 0)
+                .then_some(((r.left + r.right) / 2, (r.top + r.bottom) / 2))
+        }
+    }
+
+    /// Click the real icon with the real mouse, see the menu open, and close it.
+    fn click_icon() {
+        unsafe {
+            let home = position();
+            let control = FindWindowW(wide("OvergrownCursorControl").as_ptr(), null());
+            // The app's own menu, not some other program's.
+            let menu_open = || {
+                let mut info: GUITHREADINFO = zeroed();
+                info.cbSize = size_of::<GUITHREADINFO>() as u32;
+                let thread = GetWindowThreadProcessId(control, null_mut());
+                GetGUIThreadInfo(thread, &mut info) != 0 && info.flags & GUI_INMENUMODE != 0
+            };
+            // An auto-hidden taskbar slides in first, and a hidden icon reports the place of
+            // the overflow arrow until that is open: so look again before every click.
+            let mut opened = false;
+            for _ in 0..3 {
+                let Some(at) = icon_centre(control) else {
+                    break;
+                };
+                SetCursorPos(at.0, at.1);
+                pump(Duration::from_millis(1_000));
+                let Some(at) = icon_centre(control) else {
+                    break;
+                };
+                println!("     clicking at {at:?}");
+                click(at);
+                opened = menu_open();
+                if opened {
+                    break;
+                }
+            }
+            report(opened, "a real click on the tray icon opens the menu");
+            if opened {
+                PostMessageW(control, WM_KEYDOWN, VK_ESCAPE as WPARAM, 0);
+                pump(Duration::from_millis(300));
+                report(!menu_open(), "escape closes the menu");
+            }
+            SetCursorPos(home.0, home.1);
+        }
+    }
+
     pub fn main() {
         let mut args = std::env::args().skip(1);
         let exe = args.next().expect("path to overgrown-cursor.exe");
+        if exe == "--tray" {
+            unsafe {
+                SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            }
+            click_icon();
+            std::process::exit((FAILED.load(Ordering::Relaxed) > 0) as i32);
+        }
         let seconds: u64 = args.next().map_or(20, |s| s.parse().unwrap());
         unsafe {
             SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -396,6 +466,7 @@ mod check {
 
         let mut app = start(&exe, "3000000");
         pump(Duration::from_millis(500));
+        click_icon();
         choose(&[VK_DOWN, VK_DOWN, VK_RIGHT, VK_RETURN]);
         let file = settings_folder()
             .join("OvergrownCursor")
