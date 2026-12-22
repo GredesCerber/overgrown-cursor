@@ -37,6 +37,7 @@ fn main() {
             ("current", ci.hCursor),
             ("arrow", LoadCursorW(null_mut(), IDC_ARROW)),
             ("ibeam", LoadCursorW(null_mut(), IDC_IBEAM)),
+            ("sizeall", LoadCursorW(null_mut(), IDC_SIZEALL)),
         ] {
             let mut info: ICONINFO = zeroed();
             let ok = GetIconInfo(handle, &mut info);

@@ -75,7 +75,7 @@ impl Cursor {
     /// Width on the screen of a cursor whose bitmap is `width` pixels wide.
     fn shown(&self, width: i32) -> i32 {
         // The user's size setting applies to the system's own cursors only.
-        const SYSTEM: [*const u16; 13] = [
+        const SYSTEM: [*const u16; 16] = [
             IDC_ARROW,
             IDC_IBEAM,
             IDC_WAIT,
@@ -89,6 +89,9 @@ impl Cursor {
             IDC_NO,
             IDC_HAND,
             IDC_APPSTARTING,
+            IDC_HELP,
+            IDC_PIN,
+            IDC_PERSON,
         ];
         unsafe {
             if !SYSTEM

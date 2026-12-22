@@ -4,7 +4,27 @@ Updated: 2026-12-22, Claude
 
 ## Goal
 
-Build the first version locally (plan steps 1-6), in a self-paced loop.
+First version: done locally on 2026-12-22 (plan steps 1-6). Nothing is on GitHub.
+
+## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen at 200%)
+
+`examples/live_check.rs` runs the real program on the real screen; all of its checks pass.
+
+| What | Result |
+|---|---|
+| Clicks pass through | yes: every sampled point belongs to the window below, and a real click reached it |
+| Shedding | starts on movement, all gone after about 1.5 s |
+| Fullscreen | hides within 2 s for a borderless fullscreen window and for a fullscreen video player; a maximised browser does not hide it |
+| CPU, resting | bare about 0.05 s, overgrown 0.21-0.23 s per 10 minutes (extrapolated from windows of 8-12 s) |
+| CPU, active | whole growth 0.025 s, one shedding 0.02-0.09 s |
+| Memory | 1.7 MB private bare, 2.4 MB overgrown |
+| Tray menu | pause, resume, saved delay and exit work (driven by keys sent to the menu; nobody has clicked the icon yet) |
+| Cursor changes under a resting mouse | follows a new shape, hides around a transparent one |
+| Size and place on the cursor | checked on a screen capture: a 64 px bitmap is shown at 128 px here |
+
+**Not checked live:** a second monitor, 125% and 150% scale (both have unit tests), a game in
+exclusive fullscreen, Explorer restart (only the message), lock and unlock, whether the
+touchpad produces raw input (if not, shedding starts up to 0.3 s late).
 
 ## Plan (approved 2026-12-22)
 
@@ -15,8 +35,8 @@ Build the first version locally (plan steps 1-6), in a self-paced loop.
   patches and the first web thread, 3) thick moss and a web in the corner, 4) fully
   overgrown, with hanging strands and a small spider. Full growth takes about 4 more
   delays. Moss and web follow the outline of the real cursor, whatever its shape or size.
-- Moving the mouse more than a few pixels sheds everything: pieces fall about 200 px from
-  where the cursor stood, bounce slightly and fade within 1.5 s. Sensor jitter does not
+- Moving the mouse more than a few pixels sheds everything: pieces fall about 46 art pixels
+  (46 px at normal size, 184 px for a 128 px cursor), bounce slightly and fade within 1.5 s. Sensor jitter does not
   count, nor do clicks, the wheel or typing.
 - Tray icon: pause, start delay (15 s, 30 s, 1, 2, 5 min), exit. Settings persist.
 
@@ -42,7 +62,7 @@ window and a native tray menu are enough.
   an ordinary overlay appears only *behind* it. Therefore:
   - **A, the base version, built fully:** moss grows outward from the outline and hangs
     below, so sitting behind the cursor looks right.
-  - **B, a time-boxed experiment on top:** while idle, hide the system cursor
+  - **B (dropped, see Decisions), an experiment on top:** while idle, hide the system cursor
     (`MagShowSystemCursor`) and draw its copy with moss over it. It ships only if every
     gate passes: the cursor returns within 1 s after a forced kill and after a panic,
     10 of 10 (tested first); no elevation needed; the copy matches the real cursor within
@@ -58,7 +78,7 @@ resets on lock and display changes.
 **Not loading the CPU**
 - Bare: one timer per second compares the cursor position. No hooks, no continuous loop.
 - Overgrown: redraw only when something grows (every few seconds). Raw mouse input is
-  subscribed only in this phase, so movement is noticed at once; a 100 ms position check
+  subscribed only in this phase, so movement is noticed at once; a 250 ms position check
   is the fallback for touchpads and remote control.
 - Shedding: 60 fps for 1.5 s, then the window is hidden.
 - Targets: under 0.3 s of CPU time per 10 minutes, bare or overgrown; under 15 MB private
@@ -103,6 +123,13 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Decisions
 
+- 2026-12-22 - option B is dropped - A looks right on a real cursor, and B's only failure
+  mode is a user left without a cursor.
+- 2026-12-22 - the shown cursor size is computed as `CursorBaseSize * dpi / 96` -
+  `GetIconInfo` returns a smaller bitmap for enlarged cursors. Confirmed at one size only.
+- 2026-12-22 - the fallback position check is every 250 ms, not 100 - at 100 ms an
+  overgrown cursor cost 0.48 s of CPU per 10 minutes, over the 0.3 s target.
+- 2026-12-22 - MIT licence, as in claude-mascot; the owner can change it before publishing.
 - 2026-12-22 - plan and the name Overgrown Cursor approved by the owner.
 - 2026-12-22 - the plan was reviewed by the advisor; its edits are included.
 - 2026-12-22 - no code is copied from claude-mascot, only general techniques - the
@@ -110,10 +137,18 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. Step 1, the prototype.
+1. The owner looks at the art and tries the program and its tray icon.
+2. Live checks that need the owner: 125% and 150% scale, a second monitor, a fullscreen game.
+3. If the owner wants it: GitHub repository (visibility is their choice), CI, release.
 
 ## Open questions
 
-
 - Is a second monitor available for the live check?
 - May the screen scale be changed for a few minutes for the check?
+- GitHub: create a repository, public or private?
+
+## Gotchas
+
+- Screen captures through ffmpeg `ddagrab` include the cursor but draw a white box behind it.
+- `live_check` needs an untouched mouse and no running copy of the program.
+- The `.exe` has no icon of its own yet; the tray icon is drawn in code.

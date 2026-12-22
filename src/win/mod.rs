@@ -14,6 +14,7 @@ use settings::Settings;
 use std::cell::RefCell;
 use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicBool, Ordering};
 use surface::Surface;
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -49,6 +50,8 @@ struct Growth {
     plan: Plan,
     canvas: Canvas,
     position: (i32, i32),
+    /// The program in front has switched to a fully transparent cursor.
+    blank: bool,
     /// Progress now on the screen; `None` while hidden.
     drawn: Option<f32>,
     checked: u64,
@@ -78,6 +81,9 @@ struct App {
     timer_ms: u32,
     raw_input: bool,
 }
+
+/// A reset that arrived while the app was busy; the next tick carries it out.
+static RESET: AtomicBool = AtomicBool::new(false);
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
@@ -165,6 +171,9 @@ pub fn run(delay_ms: Option<u64>) -> Result<(), String> {
 
 impl App {
     fn tick(&mut self) {
+        if RESET.swap(false, Ordering::Relaxed) {
+            self.clear(now());
+        }
         if !self.paused {
             self.advance(now());
         }
@@ -206,22 +215,24 @@ impl App {
                         return self.clear(now);
                     }
                 }
-                if !cursor.showing {
-                    if growth.drawn.take().is_some() {
-                        self.surface.hide();
-                    }
-                    return;
-                }
-                if cursor.handle != growth.handle {
+                if cursor.showing && cursor.handle != growth.handle {
                     growth.handle = cursor.handle;
                     // The program changed the pointer under a resting mouse: regrow the
                     // same amount on the new shape.
-                    let changed = cursor.shape().filter(|s| *s != growth.shape);
+                    let shape = cursor.shape();
+                    growth.blank = shape.is_none();
+                    let changed = shape.filter(|s| *s != growth.shape);
                     if let Some(next) =
                         changed.and_then(|s| Growth::new(growth.seed, cursor, s, now))
                     {
                         **growth = next;
                     }
+                }
+                if !cursor.showing || growth.blank {
+                    if growth.drawn.take().is_some() {
+                        self.surface.hide();
+                    }
+                    return;
                 }
                 let progress = self.idle.progress(now);
                 if progress.is_some() && growth.drawn != progress {
@@ -334,6 +345,7 @@ impl Growth {
             canvas: Canvas::new(layout),
             shape,
             plan,
+            blank: false,
             drawn: None,
             checked: now,
         })
@@ -380,14 +392,22 @@ unsafe extern "system" fn control_proc(
             }
             return 0;
         }
-        WM_WTSSESSION_CHANGE | WM_DISPLAYCHANGE | WM_SETTINGCHANGE => {
+        WM_WTSSESSION_CHANGE | WM_DISPLAYCHANGE => {
+            RESET.store(true, Ordering::Relaxed);
+            with_app(App::tick);
+        }
+        // Sent for all kinds of settings, wallpaper included. The cursor size may be among
+        // them, so look at the cursor again, but keep the growth.
+        WM_SETTINGCHANGE => {
             with_app(|app| {
-                app.clear(now());
-                app.schedule();
+                if let State::Growing(growth) = &mut app.state {
+                    growth.handle = null_mut();
+                }
             });
         }
         WM_DESTROY => {
             tray::remove(window);
+            unsafe { WTSUnRegisterSessionNotification(window) };
             let app = APP.with(|slot| slot.try_borrow_mut().ok().and_then(|mut a| a.take()));
             drop(app);
             unsafe { PostQuitMessage(0) };

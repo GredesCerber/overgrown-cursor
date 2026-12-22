@@ -5,6 +5,20 @@ grows moss and cobwebs; move it and everything crumbles off.
 
 State, plan and decisions: [docs/STATUS.md](docs/STATUS.md). Read it first.
 
+## Run and test
+
+- Run: `cargo run --release -j 2` (`-- --delay-ms 1000` to see it quickly).
+- Fast check: `scripts/check.ps1`. Full run: `scripts/ci.sh`, also works on Linux.
+- After changing `src/win/`: build in release mode and run `examples/live_check.rs` on an
+  untouched desktop, about a minute.
+- README images come from `examples/gallery.rs`, never from screenshots.
+- Rust is pinned in `rust-toolchain.toml`.
+
+## Layout
+
+- `src/growth.rs`, `src/render.rs`, `src/shape.rs`: pure logic with unit tests, no Win32.
+- `src/win/`: windows, cursor capture, tray, settings.
+
 ## Conventions
 
 - Docs in the repository, code and commits: English. App UI: Russian and English.

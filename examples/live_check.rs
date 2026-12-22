@@ -17,7 +17,7 @@ mod check {
     use std::os::windows::io::AsRawHandle;
     use std::process::{Child, Command};
     use std::ptr::{null, null_mut};
-    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
     use std::time::{Duration, Instant};
     use windows_sys::Win32::Foundation::*;
     use windows_sys::Win32::Graphics::Gdi::*;
@@ -31,6 +31,14 @@ mod check {
 
     static CLICKS: AtomicU32 = AtomicU32::new(0);
     static FAILED: AtomicU32 = AtomicU32::new(0);
+    /// What our windows show while the cursor is over them; null means the arrow.
+    static CURSOR: AtomicPtr<core::ffi::c_void> = AtomicPtr::new(null_mut());
+
+    /// Windows re-asks for the cursor at any time, so answer the same every time.
+    fn set_cursor(cursor: HCURSOR) {
+        CURSOR.store(cursor, Ordering::Relaxed);
+        unsafe { SetCursor(cursor) };
+    }
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain([0]).collect()
@@ -95,6 +103,10 @@ mod check {
     unsafe extern "system" fn proc(w: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         if m == WM_LBUTTONDOWN {
             CLICKS.fetch_add(1, Ordering::Relaxed);
+        }
+        if m == WM_SETCURSOR && !CURSOR.load(Ordering::Relaxed).is_null() {
+            unsafe { SetCursor(CURSOR.load(Ordering::Relaxed)) };
+            return 1;
         }
         unsafe { DefWindowProcW(w, m, wp, lp) }
     }
@@ -318,6 +330,49 @@ mod check {
             wait_until(6_000, overlay_shown).is_some(),
             "returns after fullscreen",
         );
+        unsafe {
+            let size = || {
+                let mut r: RECT = zeroed();
+                GetWindowRect(overlay(), &mut r);
+                (r.right - r.left, r.bottom - r.top)
+            };
+            let arrow = size();
+            set_cursor(LoadCursorW(null_mut(), IDC_SIZEALL));
+            pump(Duration::from_millis(700));
+            let changed = overlay_shown() && size() != arrow;
+            report(changed, "follows a new cursor shape without movement");
+            let (and, xor) = ([0xFFu8; 128], [0u8; 128]);
+            let blank = CreateCursor(
+                null_mut(),
+                0,
+                0,
+                32,
+                32,
+                and.as_ptr().cast(),
+                xor.as_ptr().cast(),
+            );
+            set_cursor(blank);
+            let hidden = wait_until(1_000, || !overlay_shown()).is_some();
+            report(hidden, "hides around a transparent cursor");
+            set_cursor(LoadCursorW(null_mut(), IDC_ARROW));
+            let back = wait_until(1_000, overlay_shown).is_some();
+            report(back && size() == arrow, "returns with the visible cursor");
+            DestroyCursor(blank);
+
+            let control = FindWindowW(wide("OvergrownCursorControl").as_ptr(), null());
+            PostMessageW(control, WM_SETTINGCHANGE, 0, 0);
+            let restarted = RegisterWindowMessageW(wide("TaskbarCreated").as_ptr());
+            PostMessageW(control, restarted, 0, 0);
+            pump(Duration::from_millis(600));
+            report(
+                overlay_shown(),
+                "keeps growing through setting and taskbar messages",
+            );
+            PostMessageW(control, WM_DISPLAYCHANGE, 0, 0);
+            let hidden = wait_until(500, || !overlay_shown()).is_some();
+            let back = wait_until(4_000, overlay_shown).is_some();
+            report(hidden && back, "starts over when the display changes");
+        }
         choose(&[VK_DOWN, VK_RETURN]);
         report(!overlay_shown(), "tray: pause clears the cursor");
         pump(Duration::from_millis(2_000));
@@ -326,6 +381,18 @@ mod check {
         let resumed = wait_until(4_000, overlay_shown).is_some();
         report(resumed, "tray: grows again after the pause");
         report(stop(app), "exits cleanly while overgrown");
+
+        // Growth takes four delays with the same number of redraws whatever the delay is, so
+        // a short one shows what growing costs on top of waiting.
+        let app = start(&exe, "3000");
+        wait_until(5_000, overlay_shown);
+        let (speed, before) = (cycles_per_second(), cycles(&app));
+        pump(Duration::from_millis(12_000));
+        println!(
+            "     growing from the first speck to the spider cost {:.3} s of CPU",
+            (cycles(&app) - before) as f64 / speed
+        );
+        report(stop(app), "exits cleanly after growing");
 
         let mut app = start(&exe, "3000000");
         pump(Duration::from_millis(500));

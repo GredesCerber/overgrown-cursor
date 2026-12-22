@@ -5,8 +5,8 @@ crumbles off.**
 
 ![A cursor slowly overgrows with moss, cobwebs and a small spider, then sheds it all when it moves](docs/images/overgrown.gif)
 
-A tiny, useless toy for Windows 10 and 11. It grows on your own cursor, whatever its
-size, colour or shape.
+A tiny, useless toy for Windows 10 and 11. It grows on your own cursor and
+follows its shape, enlarged and coloured ones included.
 
 ![The four stages of growth](docs/images/stages.png)
 
@@ -21,8 +21,8 @@ Click the icon in the notification area to:
 - choose when growth starts: 15 or 30 seconds, 1, 2 or 5 minutes;
 - exit.
 
-It stays out of the way: clicks pass straight through the moss, and it hides during
-fullscreen games, videos and presentations. While you are away it uses almost no processor
+It stays out of the way: clicks pass straight through the moss, and it hides while
+Windows reports a fullscreen video, game or presentation. While you are away it uses almost no processor
 time and about 3 MB of memory. It does not touch the network and never moves your cursor.
 
 ## Build
@@ -51,6 +51,11 @@ How it works: `src/growth.rs` decides what grows and how it falls, `src/render.r
 it, `src/shape.rs` turns your cursor into cells, and `src/win/` puts the result on the
 screen. Windows always draws the cursor above every window, so the moss grows outward from
 behind it.
+
+## Not tested yet
+
+Several monitors with different scales, 125% and 150% display scale, and games in exclusive
+fullscreen are covered by unit tests or by Windows' own reports only, not by a live check.
 
 ## Licence
 
