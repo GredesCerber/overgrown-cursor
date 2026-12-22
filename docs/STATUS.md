@@ -1,14 +1,15 @@
 # Status
 
-Updated: 2026-12-22, Claude
+Updated: 2026-12-23, Claude
 
 ## Goal
 
-First version: done on 2026-12-22 (plan steps 1-6). The owner likes the art and
-wants everything finished first, then the repository public and a release.
+First version: done on 2026-12-22 (plan steps 1-6). The owner likes the art.
+Published on 2026-12-23:
+[release 0.1.0](https://github.com/GredesCerber/overgrown-cursor/releases/tag/v0.1.0).
 
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
-private, created on 2026-12-22. No CI, no release.
+public since 2026-12-23. No CI.
 
 ## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen)
 
@@ -130,8 +131,8 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 - 2026-12-22 - the art is approved by the owner.
 - 2026-12-22 - checked commits go to the private `main` without asking - the owner's choice.
-- 2026-12-22 - the repository is private and has no CI - private repositories spend the
-  account's shared Actions minutes; run `scripts/ci.sh` locally instead.
+- 2026-12-22 - no CI while the repository was private, to save the account's shared Actions
+  minutes; `scripts/ci.sh` runs locally. Now public, so CI would be free: the owner decides.
 - 2026-12-22 - option B is dropped - A looks right on a real cursor, and B's only failure
   mode is a user left without a cursor.
 - 2026-12-22 - the shown cursor size is `CursorBaseSize * SM_CXCURSOR / 32` at the monitor's
@@ -149,10 +150,7 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. The owner makes the repository public (agents may not change visibility).
-2. Release 0.1.0 with the `.exe`; notes in `docs/releases/0.1.0.md`. The owner agreed to it
-   on 2026-12-22, once the repository is public.
-3. After that: CI, if the owner wants it (Actions are free for public repositories).
+1. CI, if the owner wants it (Actions are free for public repositories).
 
 ## Open questions
 

@@ -12,7 +12,9 @@ follows its shape, enlarged and coloured ones included.
 
 ## Use
 
-Run `overgrown-cursor.exe` and stop touching the mouse. The first moss appears after a
+Download `overgrown-cursor.exe` from the
+[latest release](https://github.com/GredesCerber/overgrown-cursor/releases/latest), run it and
+stop touching the mouse. There is nothing to install. The first moss appears after a
 minute, and four minutes later there is a spider.
 
 Click the icon in the notification area to:
