@@ -1,0 +1,119 @@
+# Status
+
+Updated: 2026-12-22, Claude
+
+## Goal
+
+Get the plan approved, then build the first version locally.
+
+## Plan
+
+**Goal:** a tiny tray program that overgrows an idle cursor and sheds it all on movement.
+
+**In the first version**
+- Four stages after the start delay (default 60 s): 1) single moss specks, 2) moss
+  patches and the first web thread, 3) thick moss and a web in the corner, 4) fully
+  overgrown, with hanging strands and a small spider. Full growth takes about 4 more
+  delays. Moss and web follow the outline of the real cursor, whatever its shape or size.
+- Moving the mouse more than a few pixels sheds everything: pieces fall about 200 px from
+  where the cursor stood, bounce slightly and fade within 1.5 s. Sensor jitter does not
+  count, nor do clicks, the wheel or typing.
+- Tray icon: pause, start delay (15 s, 30 s, 1, 2, 5 min), exit. Settings persist.
+
+**Not in it:** installer, autostart, updates, sound, themes, settings window, Linux/macOS.
+
+**Stack:** Rust edition 2024, toolchain pinned; `windows-sys` only (plus `png`/`gif` as
+dev-dependencies for the README animation). `new-stack.md` suggests Slint for light tray
+apps; not used here, because there is no window with controls: one click-through layered
+window and a native tray menu are enough.
+
+**Architecture**
+- `growth` (pure, no Win32): state machine Bare -> Growing(stage) -> Shedding -> Bare,
+  seeded randomness, explicit time. Unit-tested.
+- `render` (pure): takes the cursor's alpha mask and the state, returns a premultiplied
+  BGRA canvas. The README GIF is made by this same code.
+- `win`: overlay window, cursor capture, tray, monitors, DPI, fullscreen detection.
+
+**Drawing over the screen**
+- One small layered topmost window around the cursor, not a full-screen one, updated with
+  `UpdateLayeredWindow`. Per-monitor-v2 DPI, physical coordinates, art scaled by whole
+  numbers.
+- Main technical risk: in practice Windows draws the cursor above every window, so moss in
+  an ordinary overlay appears only *behind* it. Therefore:
+  - **A, the base version, built fully:** moss grows outward from the outline and hangs
+    below, so sitting behind the cursor looks right.
+  - **B, a time-boxed experiment on top:** while idle, hide the system cursor
+    (`MagShowSystemCursor`) and draw its copy with moss over it. It ships only if every
+    gate passes: the cursor returns within 1 s after a forced kill and after a panic,
+    10 of 10 (tested first); no elevation needed; the copy matches the real cursor within
+    1 px; no double or missing cursor on restore; shape changes are tracked. Inverting
+    cursors (the text I-beam) use A in any case.
+
+**Not blocking clicks:** `WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE`, no
+taskbar button, never takes focus.
+
+**Housekeeping:** single instance; the tray icon returns after an Explorer restart; state
+resets on lock and display changes.
+
+**Not loading the CPU**
+- Bare: one timer per second compares the cursor position. No hooks, no continuous loop.
+- Overgrown: redraw only when something grows (every few seconds). Raw mouse input is
+  subscribed only in this phase, so movement is noticed at once; a 100 ms position check
+  is the fallback for touchpads and remote control.
+- Shedding: 60 fps for 1.5 s, then the window is hidden.
+- Targets: under 0.3 s of CPU time per 10 minutes, bare or overgrown; under 15 MB private
+  memory. The cost of one shedding is measured and recorded too.
+
+**Hidden when:** the program in front has hidden the cursor, or Windows reports a fullscreen
+app, game or presentation (`SHQueryUserNotificationState`). If the checks show a miss, add
+a comparison of the front window with the monitor.
+
+**Steps**
+1. Prototype on the real screen: does the cursor size Windows reports match the visible one
+   (compared by the owner's eye, screenshots omit the cursor), does the touchpad produce
+   raw input, and the kill test for B. If sizes differ, anchor the art to the hotspot.
+2. `growth` with tests.
+3. Pixel art and `render`, with a contact sheet of all stages for the owner to look at.
+4. `win`: overlay, shedding, tray, settings.
+5. Checks (below) and a fresh-context code review.
+6. README with the GIF, licence, `scripts/check.ps1` and `scripts/ci.sh`.
+
+**Checks**
+
+| What | How |
+|---|---|
+| Clicks pass through | automated: a test window under the overlay is what Windows finds at that point |
+| Several monitors | unit tests of geometry (negative coordinates, edges, mixed scale); a real second monitor is needed for the live check |
+| 125-150% scale | render tests at 100/125/150/200%; live check needs the screen scale changed for a few minutes |
+| Fullscreen | own borderless fullscreen test window, a fullscreen video; an exclusive-mode game is a live check |
+| Idle load | CPU time and private memory over 10 minutes in each phase |
+
+**Risks:** the cursor size reported by Windows is unconfirmed for enlarged and coloured
+cursors; some exclusive-fullscreen games may not be detected; B could leave the cursor
+hidden, hence its gates; an unsigned `.exe` triggers a SmartScreen warning if published.
+WSL can test only `growth` and `render`; `win` is checked on Windows.
+
+**Similar things found (2026-12-22):** no program with this idea turned up on GitHub, itch.io,
+Steam or the web, which does not prove there is none. Reddit, YouTube and the Microsoft Store
+were checked only partly. Nearest:
+[MossyCursors](https://github.com/UhRobots/MossyCursors) (a cursor pack, apparently static),
+[Snowing Cursor](https://tanija.itch.io/snowing-cursor-de-scp) (snow particles),
+[Desktop Moss Habitat](https://amvostudios.itch.io/desktop-moss-habitat) (moss along the
+screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" was seen.
+
+## Decisions
+
+- 2026-12-22 - the plan was reviewed by the advisor; its edits are included.
+- 2026-12-22 - no code is copied from claude-mascot, only general techniques - the
+  original project has no licence; the owner's Rust part is MIT.
+
+## Next steps
+
+1. The owner approves the plan.
+2. Step 1, the prototype.
+
+## Open questions
+
+- English name (proposed: Overgrown Cursor).
+- Is a second monitor available for the live check?
+- May the screen scale be changed for a few minutes for the check?
