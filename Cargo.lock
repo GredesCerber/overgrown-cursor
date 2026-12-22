@@ -87,7 +87,7 @@ dependencies = [
 
 [[package]]
 name = "overgrown-cursor"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gif",
  "png",

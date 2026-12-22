@@ -6,7 +6,9 @@ Updated: 2026-12-23, Claude
 
 First version: done on 2026-12-22 (plan steps 1-6). The owner likes the art.
 Published on 2026-12-23:
-[release 0.1.0](https://github.com/GredesCerber/overgrown-cursor/releases/tag/v0.1.0).
+[0.1.0](https://github.com/GredesCerber/overgrown-cursor/releases/tag/v0.1.0), then
+[0.2.0](https://github.com/GredesCerber/overgrown-cursor/releases/tag/v0.2.0) with starting
+with Windows and a Russian README.
 
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
 public since 2026-12-23. No CI.
@@ -14,7 +16,9 @@ public since 2026-12-23. No CI.
 ## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen)
 
 `examples/live_check.rs` runs the real program on the real screen; all of its checks pass,
-four runs out of four on the last build.
+four runs out of four on 0.1.0. On 0.2.0 only the startup item was checked (three runs of three
+on the last test build, after one failed run while the laptop was in use); the owner chose to
+publish before the full run.
 
 | What | Result |
 |---|---|
@@ -129,6 +133,9 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Decisions
 
+- 2026-12-23 - starting with Windows is one value in the user's `Run` key, off by default, and
+  there is no installer - the owner asked for it; a path over 260 characters is refused,
+  because Windows would not start it.
 - 2026-12-22 - the art is approved by the owner.
 - 2026-12-22 - checked commits go to the private `main` without asking - the owner's choice.
 - 2026-12-22 - no CI while the repository was private, to save the account's shared Actions
@@ -150,7 +157,8 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. CI, if the owner wants it (Actions are free for public repositories).
+1. Full `live_check` on 0.2.0 when the laptop is free, and a real sign-in with the item on.
+2. CI, if the owner wants it (Actions are free for public repositories).
 
 ## Open questions
 

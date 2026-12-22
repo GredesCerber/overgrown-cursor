@@ -1,6 +1,7 @@
 //! Checks the real program on the real screen in about a minute. Do not touch the mouse.
 //! Usage: cargo run --release --example live_check -- <overgrown-cursor.exe> [seconds]
 //! With `--tray` instead of the path it only clicks the icon of the copy now running.
+//! With `--autostart <exe>` it only checks starting with Windows and leaves the mouse alone.
 //!
 //! It opens small windows of its own, clicks only inside them, moves the cursor by a few
 //! dozen pixels and puts it back.
@@ -24,6 +25,7 @@ mod check {
     use windows_sys::Win32::Graphics::Gdi::*;
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::System::ProcessStatus::*;
+    use windows_sys::Win32::System::Registry::*;
     use windows_sys::Win32::System::Threading::GetProcessTimes;
     use windows_sys::Win32::System::WindowsProgramming::QueryProcessCycleTime;
     use windows_sys::Win32::UI::HiDpi::*;
@@ -224,10 +226,8 @@ mod check {
     }
 
     fn stop(mut app: Child) -> bool {
-        unsafe {
-            let control = FindWindowW(wide("OvergrownCursorControl").as_ptr(), null());
-            PostMessageW(control, WM_CLOSE, 0, 0);
-        }
+        let control = control();
+        unsafe { PostMessageW(control, WM_CLOSE, 0, 0) };
         let ended = wait_until(2_000, || app.try_wait().unwrap().is_some()).is_some();
         if !ended {
             let _ = app.kill();
@@ -246,6 +246,53 @@ mod check {
         report(
             used < 0.3 && memory < 15.0,
             &format!("{phase}: {used:.3} s of CPU per 10 min, {memory:.1} MB private"),
+        );
+    }
+
+    /// What Windows is told to run at sign-in, if anything.
+    fn autostart_command() -> Option<String> {
+        let mut data = [0u16; 1024];
+        let mut length = size_of_val(&data) as u32;
+        let status = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                wide("Software\\Microsoft\\Windows\\CurrentVersion\\Run").as_ptr(),
+                wide("OvergrownCursor").as_ptr(),
+                RRF_RT_REG_SZ,
+                null_mut(),
+                data.as_mut_ptr().cast(),
+                &mut length,
+            )
+        };
+        let end = data.iter().position(|&unit| unit == 0)?;
+        (status == 0).then(|| String::from_utf16_lossy(&data[..end]))
+    }
+
+    /// Switch starting with Windows on and off again, unless the user already uses it.
+    fn check_autostart(exe: &str) {
+        if autostart_command().is_some() {
+            println!("     starting with Windows is already set up here: not touching it");
+            return;
+        }
+        choose(&[VK_DOWN, VK_DOWN, VK_DOWN, VK_RETURN]);
+        let on = wait_until(5_000, || autostart_command().is_some());
+        println!("     startup entry after {on:?} ms");
+        let command = autostart_command().unwrap_or_default();
+        let path = command.trim_matches('"');
+        let same = match (std::fs::canonicalize(path), std::fs::canonicalize(exe)) {
+            (Ok(a), Ok(b)) => a == b,
+            _ => false,
+        };
+        let quoted = command.starts_with('"') && command.ends_with('"');
+        report(
+            same && quoted,
+            "tray: start with Windows is saved for this very file",
+        );
+        choose(&[VK_DOWN, VK_DOWN, VK_DOWN, VK_RETURN]);
+        let off = wait_until(5_000, || autostart_command().is_none());
+        report(
+            off.is_some(),
+            &format!("tray: and removed again after {off:?} ms"),
         );
     }
 
@@ -317,6 +364,13 @@ mod check {
                 SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
             }
             click_icon();
+            std::process::exit((FAILED.load(Ordering::Relaxed) > 0) as i32);
+        }
+        if exe == "--autostart" {
+            let exe = args.next().expect("path to overgrown-cursor.exe");
+            let app = start(&exe, "3000000");
+            check_autostart(&exe);
+            report(stop(app), "exits cleanly");
             std::process::exit((FAILED.load(Ordering::Relaxed) > 0) as i32);
         }
         let seconds: u64 = args.next().map_or(20, |s| s.parse().unwrap());
@@ -505,6 +559,7 @@ mod check {
             &format!("tray: the start delay is saved ({})", saved.trim()),
         );
         let _ = std::fs::remove_file(&file);
+        check_autostart(&exe);
         choose(&[VK_UP, VK_RETURN]);
         let ended = wait_until(2_000, || app.try_wait().unwrap().is_some()).is_some();
         report(ended, "tray: exit ends the program");

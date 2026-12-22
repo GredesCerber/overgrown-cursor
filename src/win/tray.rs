@@ -1,7 +1,7 @@
 //! The notification-area icon and its menu.
 
 use super::settings::DELAYS;
-use super::wide;
+use super::{autostart, wide};
 use crate::render::icon_pixels;
 use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
@@ -17,11 +17,14 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 pub const MESSAGE: u32 = WM_APP + 1;
 const PAUSE: usize = 1;
 const EXIT: usize = 2;
+const AUTOSTART: usize = 3;
 const DELAY: usize = 1_000;
 
 pub enum Command {
     Pause,
     Delay(u64),
+    /// Switch starting with Windows on or off.
+    Autostart(bool),
     Exit,
 }
 
@@ -104,6 +107,7 @@ fn draw_icon() -> HICON {
 
 /// Show the menu at the cursor and wait for a choice.
 pub fn menu(window: HWND, paused: bool, delay: u64) -> Option<Command> {
+    let autostart = autostart::is_on();
     let checked = |on: bool| if on { MF_CHECKED } else { MF_UNCHECKED };
     let chosen = unsafe {
         let menu = CreatePopupMenu();
@@ -128,6 +132,9 @@ pub fn menu(window: HWND, paused: bool, delay: u64) -> Option<Command> {
         AppendMenuW(menu, MF_STRING | checked(paused), PAUSE, label.as_ptr());
         let label = wide(text("Начинать расти через", "Start growing after"));
         AppendMenuW(menu, MF_POPUP, delays as usize, label.as_ptr());
+        let label = wide(text("Запускать вместе с Windows", "Start with Windows"));
+        let flags = MF_STRING | checked(autostart);
+        AppendMenuW(menu, flags, AUTOSTART, label.as_ptr());
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
         let label = wide(text("Выход", "Exit"));
         AppendMenuW(menu, MF_STRING, EXIT, label.as_ptr());
@@ -145,6 +152,7 @@ pub fn menu(window: HWND, paused: bool, delay: u64) -> Option<Command> {
     match chosen {
         PAUSE => Some(Command::Pause),
         EXIT => Some(Command::Exit),
+        AUTOSTART => Some(Command::Autostart(!autostart)),
         id if id > DELAY => Some(Command::Delay((id - DELAY) as u64)),
         _ => None,
     }

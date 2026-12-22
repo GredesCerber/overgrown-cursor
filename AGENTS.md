@@ -22,6 +22,7 @@ State, plan and decisions: [docs/STATUS.md](docs/STATUS.md). Read it first.
 ## Conventions
 
 - Docs in the repository, code and commits: English. App UI: Russian and English.
+  `README.ru.md` is the Russian version of `README.md`: change both together.
 - All art is original pixel art made for this project.
 - No code copied from claude-mascot or any other project. The original
   kerimovernes/claude-mascot has no licence, so nothing may be taken from it.

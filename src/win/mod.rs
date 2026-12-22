@@ -1,6 +1,7 @@
 //! The Windows host: one hidden control window (timer, tray, messages) and one
 //! click-through overlay window that exists on screen only while something is growing.
 
+mod autostart;
 mod cursor;
 mod settings;
 mod surface;
@@ -390,6 +391,7 @@ unsafe extern "system" fn control_proc(
                     Some(tray::Command::Delay(seconds)) => {
                         with_app(|app| app.set_delay(seconds));
                     }
+                    Some(tray::Command::Autostart(on)) => autostart::set(on),
                     Some(tray::Command::Exit) => unsafe {
                         DestroyWindow(window);
                     },

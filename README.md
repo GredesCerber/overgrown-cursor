@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md)
+
 # Overgrown Cursor
 
 **Leave your mouse alone and the cursor grows moss and cobwebs. Move it and everything
@@ -21,11 +23,25 @@ Click the icon in the notification area to:
 
 - pause;
 - choose when growth starts: 15 or 30 seconds, 1, 2 or 5 minutes;
+- start the program together with Windows (off until you switch it on);
 - exit.
 
+The menu is in Russian or English, following Windows.
+
 It stays out of the way: clicks pass straight through the moss, and it hides while
-Windows reports a fullscreen video, game or presentation. While you are away it uses almost no processor
-time and about 3 MB of memory. It does not touch the network and never moves your cursor.
+Windows reports a fullscreen video, game or presentation. While you are away it uses almost
+no processor time and about 3 MB of memory. It does not touch the network and never moves your cursor.
+
+## What is interesting inside
+
+- **It grows on your cursor, not on a picture of one.** [`src/shape.rs`](src/shape.rs) turns
+  the real cursor into cells, and the moss follows its outline.
+- **Every growth is different.** [`src/growth.rs`](src/growth.rs) builds it from a random seed;
+  the same seed gives the same moss, which makes it testable.
+- **It cannot get in the way.** The moss lives in a transparent window that clicks pass through
+  ([`src/win/surface.rs`](src/win/surface.rs)). Windows always draws the cursor above every
+  window, so the moss grows outward from behind it.
+- **One library.** The program itself uses only Microsoft's `windows-sys` bindings.
 
 ## Build
 
@@ -36,8 +52,10 @@ from `rust-toolchain.toml`.
 cargo build --release --locked
 ```
 
-The program is `target\release\overgrown-cursor.exe`, a single file of about 200 KB. The
-only thing it saves is the start delay, in `%APPDATA%\OvergrownCursor\settings.txt`.
+The program is `target\release\overgrown-cursor.exe`, a single file of about 210 KB. It
+saves the start delay in `%APPDATA%\OvergrownCursor\settings.txt` and, if you ask it to start
+with Windows, one entry in your own startup list. That entry points at the file where it is
+now, so put the program in its permanent place first.
 
 ## Develop
 
@@ -49,16 +67,12 @@ only thing it saves is the start delay, in `%APPDATA%\OvergrownCursor\settings.t
 | `cargo run --release --example live_check -- target\release\overgrown-cursor.exe` | tests the real program on your screen for about a minute; do not touch the mouse |
 | `cargo run --example probe` | prints what Windows reports about your cursor |
 
-How it works: `src/growth.rs` decides what grows and how it falls, `src/render.rs` draws
-it, `src/shape.rs` turns your cursor into cells, and `src/win/` puts the result on the
-screen. Windows always draws the cursor above every window, so the moss grows outward from
-behind it.
-
 ## Not tested yet
 
-Several monitors, and games in exclusive fullscreen: the first is covered by unit tests, the
-second relies on what Windows reports. Display scales of 125%, 150% and 200% were checked on a
-real screen.
+Several monitors (unit tests only) and games in exclusive fullscreen (this relies on what
+Windows reports). Display scales of 125%, 150% and 200% were checked on a real screen.
+
+The program is not signed, so Windows may warn about an unknown publisher.
 
 ## Licence
 
