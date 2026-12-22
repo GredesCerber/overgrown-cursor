@@ -127,6 +127,7 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Decisions
 
+- 2026-12-22 - checked commits go to the private `main` without asking - the owner's choice.
 - 2026-12-22 - the repository is private and has no CI - private repositories spend the
   account's shared Actions minutes; run `scripts/ci.sh` locally instead.
 - 2026-12-22 - option B is dropped - A looks right on a real cursor, and B's only failure

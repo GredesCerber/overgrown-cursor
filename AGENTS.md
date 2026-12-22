@@ -32,6 +32,8 @@ State, plan and decisions: [docs/STATUS.md](docs/STATUS.md). Read it first.
 
 ## Approval in this project
 
-The repository is private. Only with the owner's explicit "да": any push, making the
-repository public, a release or other publication, and adding CI (it spends the account's
-shared Actions minutes).
+The repository is private. Commits that passed `scripts/check.ps1` may be pushed to its
+`main` without asking (owner, 2026-12-22), while it stays private; never force-push.
+
+Only with the owner's explicit "да": making the repository public, a release or other
+publication, and adding CI (it spends the account's shared Actions minutes).
