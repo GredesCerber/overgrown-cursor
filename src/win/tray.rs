@@ -59,8 +59,11 @@ fn data(window: HWND, paused: bool) -> NOTIFYICONDATAW {
     data
 }
 
-pub fn add(window: HWND, paused: bool) {
-    unsafe { Shell_NotifyIconW(NIM_ADD, &data(window, paused)) };
+/// Put the icon in place; false if Explorer is not ready or too busy to take it. An icon
+/// added late by a call that timed out makes a second add fail, so try to update it too.
+pub fn add(window: HWND, paused: bool) -> bool {
+    let data = data(window, paused);
+    unsafe { Shell_NotifyIconW(NIM_ADD, &data) != 0 || Shell_NotifyIconW(NIM_MODIFY, &data) != 0 }
 }
 
 pub fn update(window: HWND, paused: bool) {

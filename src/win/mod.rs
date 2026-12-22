@@ -80,6 +80,8 @@ struct App {
     state: State,
     timer_ms: u32,
     raw_input: bool,
+    /// Whether the tray icon is in place. Without it the user could not exit.
+    icon: bool,
 }
 
 /// A reset that arrived while the app was busy; the next tick carries it out.
@@ -154,8 +156,8 @@ pub fn run(delay_ms: Option<u64>) -> Result<(), String> {
             state: State::Bare,
             timer_ms: 0,
             raw_input: false,
+            icon: tray::add(control, false),
         };
-        tray::add(control, false);
         app.schedule();
         APP.with(|slot| *slot.borrow_mut() = Some(app));
         WTSRegisterSessionNotification(control, NOTIFY_FOR_THIS_SESSION);
@@ -173,6 +175,9 @@ impl App {
     fn tick(&mut self) {
         if RESET.swap(false, Ordering::Relaxed) {
             self.clear(now());
+        }
+        if !self.icon {
+            self.icon = tray::add(self.control, self.paused);
         }
         if !self.paused {
             self.advance(now());
@@ -297,7 +302,8 @@ impl App {
     /// Set the timer and raw input to what the current state needs, and no more.
     fn schedule(&mut self) {
         let (ms, slack) = match self.state {
-            _ if self.paused => (0, 0),
+            _ if self.paused && self.icon => (0, 0),
+            _ if self.paused => (BARE_MS, 200),
             State::Bare => match self.idle.until_start(now()) {
                 0 => (BARE_MS, 200),
                 left => (left.clamp(15, BARE_MS as u64) as u32, 100),
@@ -414,8 +420,10 @@ unsafe extern "system" fn control_proc(
             return 0;
         }
         _ if message == tray::taskbar_created() => {
-            let paused = with_app(|app| app.paused).unwrap_or(false);
-            tray::add(window, paused);
+            with_app(|app| {
+                app.icon = tray::add(window, app.paused);
+                app.schedule();
+            });
         }
         _ => {}
     }

@@ -184,16 +184,43 @@ mod check {
     /// Open the tray menu as a right click on the icon does, and choose with keys posted
     /// to the program itself.
     fn choose(keys: &[u16]) {
+        let control = control();
         unsafe {
-            let control = FindWindowW(wide("OvergrownCursorControl").as_ptr(), null());
             PostMessageW(control, WM_APP + 1, 1, WM_RBUTTONUP as LPARAM);
-            pump(Duration::from_millis(400));
+            if wait_until(3_000, || menu_open(control)).is_none() {
+                println!("     the menu did not open for the keys");
+            }
+            pump(Duration::from_millis(200));
             for &key in keys {
                 PostMessageW(control, WM_KEYDOWN, key as WPARAM, 0);
-                pump(Duration::from_millis(150));
+                pump(Duration::from_millis(200));
             }
         }
+        if wait_until(3_000, || !menu_open(control)).is_none() {
+            println!("     the menu did not close after the keys");
+        }
         pump(Duration::from_millis(200));
+    }
+
+    /// The app's control window, once the app has started.
+    fn control() -> HWND {
+        let find = || unsafe { FindWindowW(wide("OvergrownCursorControl").as_ptr(), null()) };
+        if wait_until(5_000, || !find().is_null()).is_none() {
+            println!("     the program has not started within 5 s");
+        }
+        find()
+    }
+
+    /// The app's own menu is open, not some other program's.
+    fn menu_open(control: HWND) -> bool {
+        unsafe {
+            let mut info: GUITHREADINFO = zeroed();
+            info.cbSize = size_of::<GUITHREADINFO>() as u32;
+            let thread = GetWindowThreadProcessId(control, null_mut());
+            thread != 0
+                && GetGUIThreadInfo(thread, &mut info) != 0
+                && info.flags & GUI_INMENUMODE != 0
+        }
     }
 
     fn stop(mut app: Child) -> bool {
@@ -246,14 +273,13 @@ mod check {
     fn click_icon() {
         unsafe {
             let home = position();
-            let control = FindWindowW(wide("OvergrownCursorControl").as_ptr(), null());
-            // The app's own menu, not some other program's.
-            let menu_open = || {
-                let mut info: GUITHREADINFO = zeroed();
-                info.cbSize = size_of::<GUITHREADINFO>() as u32;
-                let thread = GetWindowThreadProcessId(control, null_mut());
-                GetGUIThreadInfo(thread, &mut info) != 0 && info.flags & GUI_INMENUMODE != 0
-            };
+            let control = control();
+            let menu_open = || menu_open(control);
+            let icon = wait_until(5_000, || icon_centre(control).is_some());
+            report(
+                icon.is_some(),
+                &format!("the icon is in the tray after {icon:?} ms"),
+            );
             // An auto-hidden taskbar slides in first, and a hidden icon reports the place of
             // the overflow arrow until that is open: so look again before every click.
             let mut opened = false;
@@ -464,13 +490,15 @@ mod check {
         );
         report(stop(app), "exits cleanly after growing");
 
+        let file = settings_folder()
+            .join("OvergrownCursor")
+            .join("settings.txt");
+        let _ = std::fs::remove_file(&file);
         let mut app = start(&exe, "3000000");
         pump(Duration::from_millis(500));
         click_icon();
         choose(&[VK_DOWN, VK_DOWN, VK_RIGHT, VK_RETURN]);
-        let file = settings_folder()
-            .join("OvergrownCursor")
-            .join("settings.txt");
+        wait_until(2_000, || file.exists());
         let saved = std::fs::read_to_string(&file).unwrap_or_default();
         report(
             saved.trim() == "delay_seconds=15",

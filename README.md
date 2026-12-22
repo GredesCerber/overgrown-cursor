@@ -54,8 +54,9 @@ behind it.
 
 ## Not tested yet
 
-Several monitors with different scales, 125% and 150% display scale, and games in exclusive
-fullscreen are covered by unit tests or by Windows' own reports only, not by a live check.
+Several monitors, and games in exclusive fullscreen: the first is covered by unit tests, the
+second relies on what Windows reports. Display scales of 125%, 150% and 200% were checked on a
+real screen.
 
 ## Licence
 

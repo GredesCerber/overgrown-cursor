@@ -10,9 +10,10 @@ wants everything finished first, then the repository public and a release.
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
 private, created on 2026-12-22. No CI, no release.
 
-## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen at 200%)
+## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen)
 
-`examples/live_check.rs` runs the real program on the real screen; all of its checks pass.
+`examples/live_check.rs` runs the real program on the real screen; all of its checks pass,
+four runs out of four on the last build.
 
 | What | Result |
 |---|---|
@@ -24,9 +25,9 @@ private, created on 2026-12-22. No CI, no release.
 | Memory | 1.7 MB private bare, 2.4 MB overgrown |
 | Tray menu | pause, resume, saved delay and exit work; a real mouse click on the icon opens the menu, also from the overflow area and an auto-hidden taskbar |
 | Cursor changes under a resting mouse | follows a new shape, hides around a transparent one |
-| Size and place on the cursor | checked on a screen capture: a 64 px bitmap is shown at 128 px here |
+| Size and place on the cursor | right on screen captures at 125%, 150% and 200%, with an enlarged cursor |
 
-**Not checked live:** a second monitor, 125% and 150% scale (both have unit tests), a game in
+**Not checked live:** a second monitor (unit tests only), a game in
 exclusive fullscreen, Explorer restart (only the message), lock and unlock, whether the
 touchpad produces raw input (if not, shedding starts up to 0.3 s late).
 
@@ -133,8 +134,11 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
   account's shared Actions minutes; run `scripts/ci.sh` locally instead.
 - 2026-12-22 - option B is dropped - A looks right on a real cursor, and B's only failure
   mode is a user left without a cursor.
-- 2026-12-22 - the shown cursor size is computed as `CursorBaseSize * dpi / 96` -
-  `GetIconInfo` returns a smaller bitmap for enlarged cursors. Confirmed at one size only.
+- 2026-12-22 - the shown cursor size is `CursorBaseSize * SM_CXCURSOR / 32` at the monitor's
+  dpi - `GetIconInfo` returns a smaller bitmap for enlarged cursors, and Windows scales
+  cursors in steps (125% looks like 100%). Seen at 125%, 150% and 200%.
+- 2026-12-22 - adding the tray icon is retried every tick until it succeeds - without the
+  icon the user could not exit.
 - 2026-12-22 - the fallback position check is every 250 ms, not 100 - at 100 ms an
   overgrown cursor cost 0.48 s of CPU per 10 minutes, over the 0.3 s target.
 - 2026-12-22 - MIT licence, as in claude-mascot; the owner can change it before publishing.
@@ -145,16 +149,14 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. Full `live_check` on the build with the program icon (needs no other copy running).
-2. Live checks that need the owner's yes or hardware: 125% and 150% scale, a second monitor,
-   a fullscreen game.
-3. The owner makes the repository public; then a release with the `.exe`, and CI.
+1. The owner makes the repository public (agents may not change visibility).
+2. Release 0.1.0 with the `.exe`; notes in `docs/releases/0.1.0.md`. The owner agreed to it
+   on 2026-12-22, once the repository is public.
+3. After that: CI, if the owner wants it (Actions are free for public repositories).
 
 ## Open questions
 
-- Is a second monitor available for the live check?
-- May the screen scale be changed for a few minutes for the check?
-- When, if ever, should the repository become public?
+- Is a second monitor available for a live check?
 
 ## Gotchas
 
