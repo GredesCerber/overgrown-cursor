@@ -4,8 +4,8 @@ Updated: 2026-12-22, Claude
 
 ## Goal
 
-First version: done on 2026-12-22 (plan steps 1-6). Waiting for the owner's opinion of
-the art and the tray icon; nothing new starts before that.
+First version: done on 2026-12-22 (plan steps 1-6). The owner likes the art; the tray
+icon still needs a real click from them. Nothing new starts before that.
 
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
 private, created on 2026-12-22. No CI, no release.
@@ -127,6 +127,7 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Decisions
 
+- 2026-12-22 - the art is approved by the owner.
 - 2026-12-22 - checked commits go to the private `main` without asking - the owner's choice.
 - 2026-12-22 - the repository is private and has no CI - private repositories spend the
   account's shared Actions minutes; run `scripts/ci.sh` locally instead.
@@ -144,7 +145,7 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. The owner looks at the art and tries the program and its tray icon.
+1. The owner clicks the tray icon and checks that the menu opens.
 2. Live checks that need the owner: 125% and 150% scale, a second monitor, a fullscreen game.
 3. If the owner wants it: make the repository public, then CI and a release.
 
