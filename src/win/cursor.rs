@@ -7,7 +7,7 @@ use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::POINT;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
-use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 #[derive(Clone, Copy)]
@@ -121,7 +121,7 @@ impl Cursor {
             let monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
             let (mut dpi, mut dpi_y) = (96, 96);
             GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y);
-            shown_size(base as i32, dpi as i32)
+            shown_size(base as i32, GetSystemMetricsForDpi(SM_CXCURSOR, dpi))
         }
     }
 }

@@ -14,10 +14,12 @@ pub struct Shape {
 }
 
 /// The width in pixels at which Windows shows its own cursors. `GetIconInfo` returns a
-/// smaller bitmap when the user has enlarged the cursor, so this is computed instead:
-/// `base` is the user's cursor size (32 by default) at 96 dpi.
-pub fn shown_size(base: i32, dpi: i32) -> i32 {
-    (base * dpi + 48) / 96
+/// smaller bitmap when the user has enlarged the cursor, so this is computed instead.
+/// `base` is the user's cursor size (32 by default) and `standard` is what Windows calls a
+/// standard cursor at the monitor's scale. That grows in steps, not with the scale itself:
+/// at 125% it is still 32.
+pub fn shown_size(base: i32, standard: i32) -> i32 {
+    (base * standard + 16) / 32
 }
 
 impl Shape {
@@ -67,10 +69,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shown_size_follows_scale_and_the_user_setting() {
-        let sizes = [96, 120, 144, 192].map(|dpi| shown_size(32, dpi));
-        assert_eq!(sizes, [32, 40, 48, 64]);
-        assert_eq!(shown_size(64, 192), 128);
+    fn shown_size_matches_what_was_seen_on_a_screen() {
+        // An enlarged cursor (base 64) captured at 125, 150 and 200 percent.
+        assert_eq!([32, 48, 64].map(|s| shown_size(64, s)), [64, 96, 128]);
+        assert_eq!([32, 48, 64].map(|s| shown_size(32, s)), [32, 48, 64]);
     }
 
     #[test]
