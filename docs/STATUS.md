@@ -4,9 +4,9 @@ Updated: 2026-12-22, Claude
 
 ## Goal
 
-Get the plan approved, then build the first version locally.
+Build the first version locally (plan steps 1-6), in a self-paced loop.
 
-## Plan
+## Plan (approved 2026-12-22)
 
 **Goal:** a tiny tray program that overgrows an idle cursor and sheds it all on movement.
 
@@ -103,17 +103,17 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Decisions
 
+- 2026-12-22 - plan and the name Overgrown Cursor approved by the owner.
 - 2026-12-22 - the plan was reviewed by the advisor; its edits are included.
 - 2026-12-22 - no code is copied from claude-mascot, only general techniques - the
   original project has no licence; the owner's Rust part is MIT.
 
 ## Next steps
 
-1. The owner approves the plan.
-2. Step 1, the prototype.
+1. Step 1, the prototype.
 
 ## Open questions
 
-- English name (proposed: Overgrown Cursor).
+
 - Is a second monitor available for the live check?
 - May the screen scale be changed for a few minutes for the check?

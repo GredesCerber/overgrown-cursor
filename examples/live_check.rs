@@ -1,0 +1,352 @@
+//! Checks the real program on the real screen in about a minute. Do not touch the mouse.
+//! Usage: cargo run --release --example live_check -- <overgrown-cursor.exe> [seconds]
+//!
+//! It opens small windows of its own, clicks only inside them, moves the cursor by a few
+//! dozen pixels and puts it back.
+#[cfg(not(windows))]
+fn main() {}
+
+#[cfg(windows)]
+fn main() {
+    check::main();
+}
+
+#[cfg(windows)]
+mod check {
+    use std::mem::{size_of, zeroed};
+    use std::os::windows::io::AsRawHandle;
+    use std::process::{Child, Command};
+    use std::ptr::{null, null_mut};
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::time::{Duration, Instant};
+    use windows_sys::Win32::Foundation::*;
+    use windows_sys::Win32::Graphics::Gdi::*;
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::System::ProcessStatus::*;
+    use windows_sys::Win32::System::Threading::GetProcessTimes;
+    use windows_sys::Win32::System::WindowsProgramming::QueryProcessCycleTime;
+    use windows_sys::Win32::UI::HiDpi::*;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+    static CLICKS: AtomicU32 = AtomicU32::new(0);
+    static FAILED: AtomicU32 = AtomicU32::new(0);
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain([0]).collect()
+    }
+
+    fn report(ok: bool, what: &str) {
+        println!("{} {what}", if ok { "ok  " } else { "FAIL" });
+        FAILED.fetch_add(!ok as u32, Ordering::Relaxed);
+    }
+
+    fn position() -> (i32, i32) {
+        let mut p = POINT { x: 0, y: 0 };
+        unsafe { GetCursorPos(&mut p) };
+        (p.x, p.y)
+    }
+
+    /// Handle our own windows' messages for a while.
+    fn pump(time: Duration) {
+        let end = Instant::now() + time;
+        while Instant::now() < end {
+            unsafe {
+                let mut m: MSG = zeroed();
+                while PeekMessageW(&mut m, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                    DispatchMessageW(&m);
+                }
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn wait_until(limit_ms: u64, mut done: impl FnMut() -> bool) -> Option<u128> {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(limit_ms) {
+            if done() {
+                return Some(start.elapsed().as_millis());
+            }
+            pump(Duration::from_millis(5));
+        }
+        None
+    }
+
+    fn overlay() -> HWND {
+        unsafe { FindWindowW(wide("OvergrownCursorOverlay").as_ptr(), null()) }
+    }
+
+    fn overlay_shown() -> bool {
+        let window = overlay();
+        !window.is_null() && unsafe { IsWindowVisible(window) != 0 }
+    }
+
+    fn mouse(dx: i32, dy: i32, flags: u32) {
+        unsafe {
+            let mut input: INPUT = zeroed();
+            input.r#type = INPUT_MOUSE;
+            input.Anonymous.mi.dx = dx;
+            input.Anonymous.mi.dy = dy;
+            input.Anonymous.mi.dwFlags = flags;
+            SendInput(1, &input, size_of::<INPUT>() as i32);
+        }
+    }
+
+    unsafe extern "system" fn proc(w: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+        if m == WM_LBUTTONDOWN {
+            CLICKS.fetch_add(1, Ordering::Relaxed);
+        }
+        unsafe { DefWindowProcW(w, m, wp, lp) }
+    }
+
+    fn window(x: i32, y: i32, w: i32, h: i32) -> HWND {
+        unsafe {
+            CreateWindowExW(
+                WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+                wide("OvergrownLiveCheck").as_ptr(),
+                wide("live check").as_ptr(),
+                WS_POPUP | WS_VISIBLE,
+                x,
+                y,
+                w,
+                h,
+                null_mut(),
+                null_mut(),
+                GetModuleHandleW(null()),
+                null(),
+            )
+        }
+    }
+
+    fn cpu_seconds(app: &Child) -> f64 {
+        unsafe {
+            let mut t: [FILETIME; 4] = zeroed();
+            let [a, b, kernel, user] = &mut t;
+            GetProcessTimes(app.as_raw_handle(), a, b, kernel, user);
+            [kernel, user]
+                .iter()
+                .map(|f| ((f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64) as f64 / 1e7)
+                .sum()
+        }
+    }
+
+    /// Finer than `cpu_seconds`, whose 15 ms steps are too coarse for an idle program.
+    fn cycles(app: &Child) -> u64 {
+        let mut count = 0;
+        unsafe { QueryProcessCycleTime(app.as_raw_handle(), &mut count) };
+        count
+    }
+
+    /// Cycle counter speed, measured on this thread's clock.
+    fn cycles_per_second() -> f64 {
+        let clock = || unsafe { std::arch::x86_64::_rdtsc() };
+        let (from, start) = (clock(), Instant::now());
+        std::thread::sleep(Duration::from_millis(500));
+        (clock() - from) as f64 / start.elapsed().as_secs_f64()
+    }
+
+    fn private_mb(app: &Child) -> f64 {
+        unsafe {
+            let mut m: PROCESS_MEMORY_COUNTERS_EX = zeroed();
+            let size = size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
+            GetProcessMemoryInfo(app.as_raw_handle(), (&raw mut m).cast(), size);
+            m.PrivateUsage as f64 / 1_048_576.0
+        }
+    }
+
+    fn start(exe: &str, delay: &str) -> Child {
+        // Settings go to a folder of our own, not to the user's.
+        Command::new(exe)
+            .args(["--delay-ms", delay])
+            .env("APPDATA", settings_folder())
+            .spawn()
+            .unwrap()
+    }
+
+    fn settings_folder() -> std::path::PathBuf {
+        std::env::temp_dir().join("overgrown-cursor-live-check")
+    }
+
+    /// Open the tray menu as a right click on the icon does, and choose with keys posted
+    /// to the program itself.
+    fn choose(keys: &[u16]) {
+        unsafe {
+            let control = FindWindowW(wide("OvergrownCursorControl").as_ptr(), null());
+            PostMessageW(control, WM_APP + 1, 1, WM_RBUTTONUP as LPARAM);
+            pump(Duration::from_millis(400));
+            for &key in keys {
+                PostMessageW(control, WM_KEYDOWN, key as WPARAM, 0);
+                pump(Duration::from_millis(150));
+            }
+        }
+        pump(Duration::from_millis(200));
+    }
+
+    fn stop(mut app: Child) -> bool {
+        unsafe {
+            let control = FindWindowW(wide("OvergrownCursorControl").as_ptr(), null());
+            PostMessageW(control, WM_CLOSE, 0, 0);
+        }
+        let ended = wait_until(2_000, || app.try_wait().unwrap().is_some()).is_some();
+        if !ended {
+            let _ = app.kill();
+        }
+        ended && app.wait().unwrap().success()
+    }
+
+    fn load(app: &Child, seconds: u64, phase: &str) {
+        let (speed, before, home) = (cycles_per_second(), cycles(app), position());
+        pump(Duration::from_secs(seconds));
+        let used = (cycles(app) - before) as f64 / speed * 600.0 / seconds as f64;
+        let memory = private_mb(app);
+        if position() != home {
+            println!("     ({phase}: the mouse was touched, numbers are off)");
+        }
+        report(
+            used < 0.3 && memory < 15.0,
+            &format!("{phase}: {used:.3} s of CPU per 10 min, {memory:.1} MB private"),
+        );
+    }
+
+    pub fn main() {
+        let mut args = std::env::args().skip(1);
+        let exe = args.next().expect("path to overgrown-cursor.exe");
+        let seconds: u64 = args.next().map_or(20, |s| s.parse().unwrap());
+        unsafe {
+            SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let class = wide("OvergrownLiveCheck");
+            RegisterClassW(&WNDCLASSW {
+                lpfnWndProc: Some(proc),
+                hInstance: GetModuleHandleW(null()),
+                lpszClassName: class.as_ptr(),
+                hCursor: LoadCursorW(null_mut(), IDC_ARROW),
+                hbrBackground: GetStockObject(WHITE_BRUSH),
+                ..zeroed()
+            });
+        }
+        assert!(
+            overlay().is_null(),
+            "exit the running Overgrown Cursor first"
+        );
+        let home = position();
+
+        let app = start(&exe, "3000000");
+        pump(Duration::from_millis(1_000));
+        report(!overlay_shown(), "nothing on screen before the delay");
+        let mut second = start(&exe, "1");
+        let second_left = wait_until(2_000, || second.try_wait().unwrap().is_some()).is_some();
+        report(second_left, "a second copy exits at once");
+        load(&app, seconds, "bare");
+        report(stop(app), "exits cleanly");
+
+        // A window of ours right under the cursor, so that clicks can hurt nothing.
+        let target = window(home.0 - 200, home.1 - 200, 400, 400);
+        let app = start(&exe, "1000");
+        let shown = wait_until(4_000, overlay_shown);
+        report(shown.is_some(), "grows after the delay");
+        pump(Duration::from_millis(4_500));
+        unsafe {
+            let mut r: RECT = zeroed();
+            GetWindowRect(overlay(), &mut r);
+            let inside = home.0 > r.left && home.0 < r.right && home.1 > r.top && home.1 < r.bottom;
+            report(inside, "the overlay is around the cursor");
+            let mut passes = true;
+            for y in (r.top.max(home.1 - 190)..r.bottom.min(home.1 + 190)).step_by(6) {
+                for x in (r.left.max(home.0 - 190)..r.right.min(home.0 + 190)).step_by(6) {
+                    passes &= WindowFromPoint(POINT { x, y }) == target;
+                }
+            }
+            report(
+                passes,
+                "every point under the growth belongs to the window below",
+            );
+            if WindowFromPoint(POINT {
+                x: home.0,
+                y: home.1,
+            }) == target
+            {
+                mouse(0, 0, MOUSEEVENTF_LEFTDOWN);
+                mouse(0, 0, MOUSEEVENTF_LEFTUP);
+                pump(Duration::from_millis(300));
+            }
+            report(
+                CLICKS.load(Ordering::Relaxed) == 1,
+                "a real click reaches the window below",
+            );
+            report(
+                GetForegroundWindow() != overlay(),
+                "the overlay did not take focus",
+            );
+        }
+        report(overlay_shown(), "a click without movement keeps the growth");
+        load(&app, seconds, "fully overgrown");
+
+        let before = cpu_seconds(&app);
+        mouse(60, 0, MOUSEEVENTF_MOVE);
+        let gone = wait_until(4_000, || !overlay_shown());
+        report(
+            gone.is_some_and(|ms| (1_300..2_000).contains(&ms)),
+            &format!("moving sheds everything, gone after {gone:?} ms"),
+        );
+        println!(
+            "     shedding cost {:.3} s of CPU",
+            cpu_seconds(&app) - before
+        );
+        unsafe { SetCursorPos(home.0, home.1) };
+
+        report(wait_until(5_000, overlay_shown).is_some(), "grows again");
+        unsafe {
+            let monitor = MonitorFromWindow(target, MONITOR_DEFAULTTONEAREST);
+            let mut info: MONITORINFO = zeroed();
+            info.cbSize = size_of::<MONITORINFO>() as u32;
+            GetMonitorInfoW(monitor, &mut info);
+            let r = info.rcMonitor;
+            let full = window(r.left, r.top, r.right - r.left, r.bottom - r.top);
+            SetForegroundWindow(full);
+            let front = GetForegroundWindow() == full;
+            let hidden = wait_until(5_000, || !overlay_shown());
+            pump(Duration::from_millis(2_500));
+            let stays = !overlay_shown();
+            DestroyWindow(full);
+            println!("     (test window got the foreground: {front})");
+            report(
+                hidden.is_some() && stays,
+                &format!("hides for a fullscreen window after {hidden:?} ms"),
+            );
+        }
+        report(
+            wait_until(6_000, overlay_shown).is_some(),
+            "returns after fullscreen",
+        );
+        choose(&[VK_DOWN, VK_RETURN]);
+        report(!overlay_shown(), "tray: pause clears the cursor");
+        pump(Duration::from_millis(2_000));
+        report(!overlay_shown(), "tray: nothing grows while paused");
+        choose(&[VK_DOWN, VK_RETURN]);
+        let resumed = wait_until(4_000, overlay_shown).is_some();
+        report(resumed, "tray: grows again after the pause");
+        report(stop(app), "exits cleanly while overgrown");
+
+        let mut app = start(&exe, "3000000");
+        pump(Duration::from_millis(500));
+        choose(&[VK_DOWN, VK_DOWN, VK_RIGHT, VK_RETURN]);
+        let file = settings_folder()
+            .join("OvergrownCursor")
+            .join("settings.txt");
+        let saved = std::fs::read_to_string(&file).unwrap_or_default();
+        report(
+            saved.trim() == "delay_seconds=15",
+            &format!("tray: the start delay is saved ({})", saved.trim()),
+        );
+        let _ = std::fs::remove_file(&file);
+        choose(&[VK_UP, VK_RETURN]);
+        let ended = wait_until(2_000, || app.try_wait().unwrap().is_some()).is_some();
+        report(ended, "tray: exit ends the program");
+        if !ended {
+            let _ = app.kill();
+        }
+        report(overlay().is_null(), "no window is left behind");
+        unsafe { DestroyWindow(target) };
+        std::process::exit((FAILED.load(Ordering::Relaxed) > 0) as i32);
+    }
+}
