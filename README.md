@@ -19,8 +19,9 @@ Download `overgrown-cursor.exe` from the
 stop touching the mouse. The first moss appears after a minute, and four minutes later there
 is a spider.
 
-There is nothing to install. If Windows says that `VCRUNTIME140.dll` was not found, you have
-0.2.0 or older: since 0.2.1 the program brings that part with it.
+There is no installer. If Windows says that `VCRUNTIME140.dll` was not found, you have 0.2.0 or
+older: take 0.2.1 or newer, which brings that part with it, or install the X64 package from
+[Microsoft's page](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 
 Click the icon in the notification area to:
 

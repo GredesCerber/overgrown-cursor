@@ -13,12 +13,13 @@ with Windows and a Russian README.
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
 public since 2026-12-23.
 
-In a draft PR (2026-12-31): version 0.2.1, not released yet. Its only change for users is the
+Version 0.2.1 (2026-12-31) is prepared, not published yet. Its only change for users is the
 Visual C++ runtime inside the exe (#1); the published 0.1.0 and 0.2.0 need `VCRUNTIME140.dll`.
 A third number, because nothing was added: 0.2.0 brought a feature.
 
 CI (`ci.yml`) runs on GitHub since 2026-12-31 and is green on `main`. `release.yml` builds a
-release from its tag; `scripts/check-exe.ps1` stops both if the exe needs the runtime.
+release from its tag; `scripts/check-exe.ps1` stops both if the exe needs the runtime. A trial
+run of `release.yml` without a tag passed; its steps for a tag and the draft have not run here.
 
 ## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen)
 
@@ -148,7 +149,7 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 - 2026-12-22 - the art is approved by the owner.
 - 2026-12-22 - checked commits go to the private `main` without asking - the owner's choice.
 - 2026-12-22 - no CI while the repository was private, to save the account's shared Actions
-  minutes; `scripts/ci.sh` runs locally. Now public, so CI is free: see the draft PR above.
+  minutes; `scripts/ci.sh` runs locally. Now public, so CI is free: on since 2026-12-31.
 - 2026-12-22 - option B is dropped - A looks right on a real cursor, and B's only failure
   mode is a user left without a cursor.
 - 2026-12-22 - the shown cursor size is `CursorBaseSize * SM_CXCURSOR / 32` at the monitor's
@@ -166,8 +167,9 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. Release 0.2.1: merge its PR, wait for a green CI on `main`, push the tag, try the exe of the
-   draft, publish it. Each of these needs the owner's yes. Then close #1.
+1. Release 0.2.1: with its PR merged, wait for a green CI on `main`, push the tag on that commit,
+   try the exe of the draft, publish it. Merging, tagging and publishing need the owner's yes.
+   Then #1 is done.
 2. Full `live_check` on 0.2.1 when the laptop is free, and a real sign-in with the item on.
 
 ## Open questions
