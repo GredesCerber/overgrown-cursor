@@ -9,7 +9,8 @@ permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Every commit of main keeps its own result: a release asks for it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   linux:
     runs-on: ubuntu-latest
