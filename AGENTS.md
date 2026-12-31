@@ -8,11 +8,15 @@ State, plan and decisions: [docs/STATUS.md](docs/STATUS.md). Read it first.
 ## Run and test
 
 - Run: `cargo run --release -j 2` (`-- --delay-ms 1000` to see it quickly).
-- Fast check: `scripts/check.ps1`. Full run: `scripts/ci.sh`, also works on Linux.
+- Fast check: `scripts/check.ps1`. Full run: `scripts/ci.sh`, also works on Linux. GitHub runs
+  both for every pull request and every push to `main`, and keeps the exe of the run for a week.
 - After changing `src/win/`: build in release mode and run `examples/live_check.rs` on an
   untouched desktop, about a minute.
 - README images come from `examples/gallery.rs`, never from screenshots.
 - Rust is pinned in `rust-toolchain.toml`.
+- A release: write `docs/releases/<version>.md`, raise the version in `Cargo.toml`, wait for a
+  green CI on `main`, push the tag `v<version>`. GitHub builds the exe from the tag and makes a
+  draft; try that very exe, then publish the draft. Never replace files of a published release.
 
 ## Layout
 

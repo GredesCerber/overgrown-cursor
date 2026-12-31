@@ -11,12 +11,16 @@ Published on 2026-12-23:
 with Windows and a Russian README.
 
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
-public since 2026-12-23. No CI.
+public since 2026-12-23.
 
-In a draft PR (2026-12-31): the Visual C++ runtime is linked into the exe (#1), and the approval
-rule in AGENTS.md fits a public repository (#2). Run on Linux: format, clippy and 15 unit tests.
-**Not checked:** a Windows build with the runtime inside. The published 0.1.0 and 0.2.0 still need
-`VCRUNTIME140.dll`; the README says so for 0.2.0.
+On `main`, not released yet: the Visual C++ runtime is linked into the exe (#1). The published
+0.1.0 and 0.2.0 still need `VCRUNTIME140.dll`; the README says so for 0.2.0.
+
+In a draft PR (2026-12-31, #2): CI on GitHub (`ci.yml`) and releases built from their tag
+(`release.yml`), both after the ones of blotfolk. `scripts/check-exe.ps1` reads the import table
+of the exe and stops if it needs the Visual C++ runtime. Run on Linux: `scripts/ci.sh` with
+cargo-deny, 15 tests, and clippy for the Windows target. **Not run before the PR:** the workflows
+themselves, the Windows tests and build, `check-exe.ps1`.
 
 ## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen)
 
@@ -146,7 +150,7 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 - 2026-12-22 - the art is approved by the owner.
 - 2026-12-22 - checked commits go to the private `main` without asking - the owner's choice.
 - 2026-12-22 - no CI while the repository was private, to save the account's shared Actions
-  minutes; `scripts/ci.sh` runs locally. Now public, so CI would be free: the owner decides.
+  minutes; `scripts/ci.sh` runs locally. Now public, so CI is free: see the draft PR above.
 - 2026-12-22 - option B is dropped - A looks right on a real cursor, and B's only failure
   mode is a user left without a cursor.
 - 2026-12-22 - the shown cursor size is `CursorBaseSize * SM_CXCURSOR / 32` at the monitor's
@@ -164,11 +168,9 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. A new release with the runtime inside, if the owner wants it. First build it on Windows and
-   look at its import table: no `VCRUNTIME140.dll`, no `api-ms-win-crt-*`. Then drop the
-   sentence about 0.2.0 from both READMEs.
+1. A new release with the runtime inside, if the owner wants it; the steps are in AGENTS.md.
+   Then drop the sentences about 0.2.0 from both READMEs.
 2. Full `live_check` on 0.2.0 when the laptop is free, and a real sign-in with the item on.
-3. CI, if the owner wants it (Actions are free for public repositories).
 
 ## Open questions
 
