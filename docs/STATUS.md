@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-23, Claude
+Updated: 2026-12-31, Claude
 
 ## Goal
 
@@ -12,6 +12,11 @@ with Windows and a Russian README.
 
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
 public since 2026-12-23. No CI.
+
+In a draft PR (2026-12-31): the Visual C++ runtime is linked into the exe (#1), and the approval
+rule in AGENTS.md fits a public repository (#2). Run on Linux: format, clippy and 15 unit tests.
+**Not checked:** a Windows build with the runtime inside. The published 0.1.0 and 0.2.0 still need
+`VCRUNTIME140.dll`; the README says so for 0.2.0.
 
 ## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen)
 
@@ -133,6 +138,8 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Decisions
 
+- 2026-12-31 - the C runtime is linked in (`crt-static`), as in blotfolk - a Windows without the
+  Visual C++ runtime does not start the exe otherwise.
 - 2026-12-23 - starting with Windows is one value in the user's `Run` key, off by default, and
   there is no installer - the owner asked for it; a path over 260 characters is refused,
   because Windows would not start it.
@@ -157,8 +164,11 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. Full `live_check` on 0.2.0 when the laptop is free, and a real sign-in with the item on.
-2. CI, if the owner wants it (Actions are free for public repositories).
+1. A new release with the runtime inside, if the owner wants it. First build it on Windows and
+   look at its import table: no `VCRUNTIME140.dll`, no `api-ms-win-crt-*`. Then drop the
+   sentence about 0.2.0 from both READMEs.
+2. Full `live_check` on 0.2.0 when the laptop is free, and a real sign-in with the item on.
+3. CI, if the owner wants it (Actions are free for public repositories).
 
 ## Open questions
 
