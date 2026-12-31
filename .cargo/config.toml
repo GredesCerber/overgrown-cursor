@@ -1,3 +1,8 @@
 [registry]
 # Hold back freshly published crates.
 global-min-publish-age = "3 days"
+
+# The exe carries the C runtime of Visual C++ inside: it has to start on a Windows that
+# has never seen a developer.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

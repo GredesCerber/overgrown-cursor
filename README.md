@@ -16,8 +16,13 @@ follows its shape, enlarged and coloured ones included.
 
 Download `overgrown-cursor.exe` from the
 [latest release](https://github.com/GredesCerber/overgrown-cursor/releases/latest), run it and
-stop touching the mouse. There is nothing to install. The first moss appears after a
-minute, and four minutes later there is a spider.
+stop touching the mouse. The first moss appears after a minute, and four minutes later there
+is a spider.
+
+There is no installer, but the exe of 0.2.0 needs the Visual C++ runtime, which many computers
+already have. If Windows says that `VCRUNTIME140.dll` was not found, install the X64 package from
+[Microsoft's page](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+The current source has the runtime built in: see [Build](#build).
 
 Click the icon in the notification area to:
 
@@ -52,10 +57,11 @@ from `rust-toolchain.toml`.
 cargo build --release --locked
 ```
 
-The program is `target\release\overgrown-cursor.exe`, a single file of about 210 KB. It
-saves the start delay in `%APPDATA%\OvergrownCursor\settings.txt` and, if you ask it to start
-with Windows, one entry in your own startup list. That entry points at the file where it is
-now, so put the program in its permanent place first.
+The program is `target\release\overgrown-cursor.exe`, a single file with the Visual C++ runtime
+inside, so it needs nothing else. It saves the start delay in
+`%APPDATA%\OvergrownCursor\settings.txt` and, if you ask it to start with Windows, one entry in
+your own startup list. That entry points at the file where it is now, so put the program in its
+permanent place first.
 
 ## Develop
 
