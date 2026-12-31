@@ -13,14 +13,12 @@ with Windows and a Russian README.
 Repository: [GredesCerber/overgrown-cursor](https://github.com/GredesCerber/overgrown-cursor),
 public since 2026-12-23.
 
-On `main`, not released yet: the Visual C++ runtime is linked into the exe (#1). The published
-0.1.0 and 0.2.0 still need `VCRUNTIME140.dll`; the README says so for 0.2.0.
+In a draft PR (2026-12-31): version 0.2.1, not released yet. Its only change for users is the
+Visual C++ runtime inside the exe (#1); the published 0.1.0 and 0.2.0 need `VCRUNTIME140.dll`.
+A third number, because nothing was added: 0.2.0 brought a feature.
 
-In a draft PR (2026-12-31, #2): CI on GitHub (`ci.yml`) and releases built from their tag
-(`release.yml`), both after the ones of blotfolk. `scripts/check-exe.ps1` reads the import table
-of the exe and stops if it needs the Visual C++ runtime. Run on Linux: `scripts/ci.sh` with
-cargo-deny, 15 tests, and clippy for the Windows target. **Not run before the PR:** the workflows
-themselves, the Windows tests and build, `check-exe.ps1`.
+CI (`ci.yml`) runs on GitHub since 2026-12-31 and is green on `main`. `release.yml` builds a
+release from its tag; `scripts/check-exe.ps1` stops both if the exe needs the runtime.
 
 ## Results of the checks (2026-12-22, Windows 11, one 2880x1620 screen)
 
@@ -168,9 +166,9 @@ screen edge). "Mossy Cursor" is taken; no cursor tool named "Overgrown Cursor" w
 
 ## Next steps
 
-1. A new release with the runtime inside, if the owner wants it; the steps are in AGENTS.md.
-   Then drop the sentences about 0.2.0 from both READMEs.
-2. Full `live_check` on 0.2.0 when the laptop is free, and a real sign-in with the item on.
+1. Release 0.2.1: merge its PR, wait for a green CI on `main`, push the tag, try the exe of the
+   draft, publish it. Each of these needs the owner's yes. Then close #1.
+2. Full `live_check` on 0.2.1 when the laptop is free, and a real sign-in with the item on.
 
 ## Open questions
 
